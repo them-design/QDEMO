@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>转转乐 iPod 模拟器</title>
+  <style>
+    :root {
+      --bg1:#f8f4ec; --bg2:#d9c4a3; --text:#3a2c1e; --sub:#8a755f; --gold:#b8860b;
+      --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text)}
+    body{display:flex;align-items:center;justify-content:center;padding:calc(8px + var(--safe-top)) 8px calc(8px + var(--safe-bottom))}
+
+    .phone-stage{width:min(100vw - 16px, 430px);height:min(100dvh - 16px - var(--safe-top) - var(--safe-bottom), 930px);display:flex;align-items:center;justify-content:center}
+    .ipod{width:100%;height:100%;background:linear-gradient(180deg,#fffdf9,#e4d7c3);border-radius:34px;box-shadow:0 20px 44px rgba(58,40,22,.18);padding:12px;display:flex;flex-direction:column;gap:10px;overflow:hidden;position:relative}
+
+    .screen{flex:1;min-height:0;border-radius:18px;background:linear-gradient(180deg,#fffdf6,#f0e6d8);border:3px solid #d8c6ad;padding:12px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+    .screen:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.3),transparent 35%);pointer-events:none}
+    .topbar{display:flex;justify-content:space-between;gap:8px;align-items:center;background:rgba(255,255,255,.62);border-radius:999px;padding:6px 10px;font-size:11px;color:#7a6651;flex:0 0 auto}
+    .title{margin:10px 0 2px;font-weight:800;font-size:22px;line-height:1.1;flex:0 0 auto}
+    .subtitle{font-size:12px;color:var(--sub);margin-bottom:8px;flex:0 0 auto}
+
+    .showcase{position:relative;flex:1;min-height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .glow{position:absolute;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.7),rgba(255,255,255,0));filter:blur(8px)}
+    .object{width:min(72vw,240px);height:min(72vw,240px);max-width:240px;max-height:240px;display:flex;align-items:center;justify-content:center}
+    .object svg{width:100%;height:100%}
+
+    .counter{flex:0 0 auto;padding:8px 2px 2px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:4px}
+    .counter .left{min-width:0}
+    .label{font-size:11px;color:#8b7762;margin-bottom:4px;letter-spacing:.2px}
+    .hint{font-size:11px;color:#9a8774;line-height:1.35}
+    .value{font-size:40px;line-height:1;font-weight:700;color:#2f2418;transition:transform .18s ease}
+    .value.bump{transform:scale(1.08)}
+
+    .skinbar{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+    .skin{background:rgba(255,255,255,.38);border-radius:12px;border:1px solid rgba(125,100,70,.14);padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
+    .skin.active{background:rgba(255,255,255,.62);border-color:rgba(184,134,11,.38);box-shadow:0 4px 10px rgba(184,134,11,.08)}
+    .skinIcon{height:28px;display:flex;align-items:center;justify-content:center}
+    .skinIcon svg{width:24px;height:24px}
+    .skinName{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#5f4c39}
+
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;flex:0 0 auto}
+    .stat{padding:4px 2px;text-align:center}
+    .statK{font-size:10px;color:#8b7762;min-height:24px}
+    .statV{font-size:18px;font-weight:700;line-height:1.1;margin-top:2px;color:#2f2418}
+
+    .wheelWrap{flex:0 0 auto;display:flex;justify-content:center;padding:2px 0 0}
+    .wheel{width:min(78vw,320px);aspect-ratio:1;border-radius:50%;position:relative;background:linear-gradient(180deg,#fffefb,#e9dfd0);border:3px solid #d9c9b2;box-shadow:inset 0 14px 18px rgba(255,255,255,.9), inset 0 -14px 22px rgba(55,35,18,.06);user-select:none;touch-action:none}
+    .wheel .center{position:absolute;inset:25.5%;border-radius:50%;background:#f8f2e9;border:2px solid #d8c9b1;display:flex;align-items:center;justify-content:center;text-align:center;color:#63503c;font-size:15px;font-weight:800;line-height:1.35;padding:6px}
+    .wheel .lab{position:absolute;font-weight:800;color:#6b563f}
+    .lab.top{left:50%;top:8%;transform:translateX(-50%);font-size:16px}
+    .lab.left{left:17%;top:50%;transform:translateY(-50%);font-size:24px}
+    .lab.right{right:17%;top:50%;transform:translateY(-50%);font-size:24px}
+    .lab.bottom{left:50%;bottom:14%;transform:translateX(-50%);font-size:20px}
+    .pressing{color:#b8860b!important;transform:translateY(-50%) scale(1.08)!important}
+    .pressing.top{transform:translateX(-50%) scale(1.08)!important}
+    .pressing.bottom{transform:translateX(-50%) scale(1.08)!important}
+
+    .footerTip{flex:0 0 auto;text-align:center;font-size:10px;color:#8c7a66;padding-top:2px;letter-spacing:.2px}
+
+    .particle{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;pointer-events:none;animation:pop .7s ease-out forwards}
+    @keyframes pop{0%{transform:translate(-50%,-50%) scale(.5);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.6);opacity:0}}
+  </style>
+</head>
+<body>
+  <div class="phone-stage">
+    <div class="ipod" id="ipod">
+      <div class="screen">
+        <div class="topbar">
+          <span>iPod · 转转乐</span>
+          <span id="topState">功德值 0</span>
+        </div>
+        <div class="title" id="title"></div>
+        <div class="subtitle" id="subtitle"></div>
+
+        <div class="showcase" id="showcase">
+          <div class="glow"></div>
+          <div class="object" id="object"></div>
+        </div>
+
+        <div class="counter">
+          <div class="left">
+            <div class="label" id="counterLabel"></div>
+            <div class="hint" id="counterHint"></div>
+          </div>
+          <div class="value" id="counterValue">0</div>
+        </div>
+
+        <div class="skinbar" id="skinbar"></div>
+
+        <div class="stats">
+          <div class="stat"><div class="statK">当前皮肤累计</div><div class="statV" id="s1">0</div></div>
+          <div class="stat"><div class="statK">总完成圈数</div><div class="statV" id="s2">0</div></div>
+          <div class="stat"><div class="statK">本圈进度</div><div class="statV" id="s3">0%</div></div>
+        </div>
+      </div>
+
+      <div class="wheelWrap">
+        <div class="wheel" id="wheel">
+          <div class="lab top" id="menuBtn">MENU</div>
+          <div class="lab left" id="leftBtn">◀</div>
+          <div class="lab right" id="rightBtn">▶</div>
+          <div class="lab bottom" id="playBtn">⏯</div>
+          <div class="center" id="centerText">转一圈<br>功德值 +1</div>
+        </div>
+      </div>
+      <div class="footerTip">长按 ◀ / ▶ 切换皮肤 · 转盘每 10° 一次轻反馈</div>
+    </div>
+  </div>
+
+  <script>
+    const skins = [
+      {
+        id:'timer', name:'计时器', unit:'计时次数', sub:'完整旋转一圈 → 计时次数 +1', hint:'更偏规律、打卡、机械节奏感',
+        particle:['#ffd369','#f5b841','#fff1a8'],
+        render(angle){return `<svg viewBox="0 0 360 360"><circle cx="180" cy="180" r="120" fill="#fff8ef" stroke="#d6a44c" stroke-width="12"/><circle cx="180" cy="180" r="92" fill="#fffdf8" stroke="#e8d0a2" stroke-width="4"/>${Array.from({length:12}).map((_,i)=>{const a=(i*30-90)*Math.PI/180;const x1=180+Math.cos(a)*74;const y1=180+Math.sin(a)*74;const x2=180+Math.cos(a)*90;const y2=180+Math.sin(a)*90;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#b8860b" stroke-width="${i%3===0?6:4}" stroke-linecap="round"/>`;}).join('')}<g transform="rotate(${angle} 180 180)"><line x1="180" y1="180" x2="180" y2="102" stroke="#8e4f0f" stroke-width="10" stroke-linecap="round"/><line x1="180" y1="180" x2="226" y2="180" stroke="#d38f2e" stroke-width="8" stroke-linecap="round"/></g><circle cx="180" cy="180" r="14" fill="#8e4f0f"/></svg>`;},
+        icon(){return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="26" fill="#fff8ef" stroke="#d6a44c" stroke-width="4"/><line x1="40" y1="40" x2="40" y2="23" stroke="#8e4f0f" stroke-width="4" stroke-linecap="round"/><line x1="40" y1="40" x2="52" y2="40" stroke="#d38f2e" stroke-width="3" stroke-linecap="round"/></svg>`}
+      },
+      {
+        id:'beads', name:'佛珠', unit:'功德值', sub:'完整旋转一圈 → 功德值 +1', hint:'珠串滚动更柔和，偏静心和仪式感',
+        particle:['#e4c67a','#c58c55','#fff0bf'],
+        render(angle){const beads=Array.from({length:12}).map((_,i)=>{const a=(i*30+angle-90)*Math.PI/180;const x=180+Math.cos(a)*110;const y=180+Math.sin(a)*110;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="28" fill="#9b6b31" stroke="#cfa66f" stroke-width="6"/>`;}).join('');return `<svg viewBox="0 0 360 360"><circle cx="180" cy="180" r="128" fill="none" stroke="#eadcc9" stroke-width="4" stroke-dasharray="4 10"/>${beads}<circle cx="180" cy="180" r="44" fill="#f8efe2" stroke="#d4b18a" stroke-width="4"/><text x="180" y="192" text-anchor="middle" font-size="34" fill="#8f6732" font-weight="700">禅</text></svg>`;},
+        icon(){return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="23" fill="none" stroke="#eadcc9" stroke-width="3" stroke-dasharray="3 5"/><circle cx="40" cy="17" r="7" fill="#9b6b31" stroke="#cfa66f" stroke-width="2"/><circle cx="63" cy="40" r="7" fill="#9b6b31" stroke="#cfa66f" stroke-width="2"/><circle cx="40" cy="63" r="7" fill="#9b6b31" stroke="#cfa66f" stroke-width="2"/><circle cx="17" cy="40" r="7" fill="#9b6b31" stroke="#cfa66f" stroke-width="2"/></svg>`}
+      },
+      {
+        id:'tire', name:'轮胎', unit:'里程数', sub:'完整旋转一圈 → 里程数 +1', hint:'滚动感更强，适合持续操作爽感',
+        particle:['#b2b7c2','#707786','#d0d4de'],
+        render(angle){return `<svg viewBox="0 0 360 360"><g transform="rotate(${angle} 180 180)"><circle cx="180" cy="180" r="116" fill="#2e3238" stroke="#525861" stroke-width="18"/><circle cx="180" cy="180" r="66" fill="#d9dde3" stroke="#8d95a3" stroke-width="12"/>${Array.from({length:8}).map((_,i)=>{const a=i*45*Math.PI/180;const x2=180+Math.cos(a)*54;const y2=180+Math.sin(a)*54;return `<line x1="180" y1="180" x2="${x2}" y2="${y2}" stroke="#7b8594" stroke-width="8" stroke-linecap="round"/>`;}).join('')}${Array.from({length:16}).map((_,i)=>{const a=(i*22.5-90)*Math.PI/180;const x=180+Math.cos(a)*114;const y=180+Math.sin(a)*114;return `<rect x="${x-4}" y="${y-14}" width="8" height="28" rx="3" fill="#6d7480" transform="rotate(${i*22.5} ${x} ${y})"/>`;}).join('')}</g></svg>`;},
+        icon(){return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="24" fill="#2e3238" stroke="#525861" stroke-width="5"/><circle cx="40" cy="40" r="12" fill="#d9dde3" stroke="#8d95a3" stroke-width="4"/></svg>`}
+      }
+    ];
+
+    const state = { active:1, counts:{timer:0, beads:0, tire:0}, total:0, visual:0, progress:0, dragging:false, last:null, microAccumulator:0 };
+    const els = {
+      ipod: document.getElementById('ipod'), topState: document.getElementById('topState'), title: document.getElementById('title'), subtitle: document.getElementById('subtitle'),
+      counterLabel: document.getElementById('counterLabel'), counterHint: document.getElementById('counterHint'), counterValue: document.getElementById('counterValue'),
+      object: document.getElementById('object'), s1: document.getElementById('s1'), s2: document.getElementById('s2'), s3: document.getElementById('s3'),
+      skinbar: document.getElementById('skinbar'), centerText: document.getElementById('centerText'), wheel: document.getElementById('wheel'), showcase: document.getElementById('showcase'),
+      leftBtn: document.getElementById('leftBtn'), rightBtn: document.getElementById('rightBtn')
+    };
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function beep({freq=600,duration=0.03,type='sine',gain=0.025,freq2=null}){const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(freq2)o.frequency.exponentialRampToValueAtTime(freq2,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+duration+.01)}
+    function microFeedback(){if(navigator.vibrate)navigator.vibrate(8);beep({freq:460,freq2:400,duration:.025,type:'triangle',gain:.02})}
+    function positiveFeedback(){if(navigator.vibrate)navigator.vibrate([18,12,26]);beep({freq:660,freq2:880,duration:.12,type:'sine',gain:.045});setTimeout(()=>beep({freq:880,freq2:980,duration:.10,type:'triangle',gain:.035}),70)}
+
+    function setSkin(index){ state.active=(index+skins.length)%skins.length; update(true); }
+    function renderSkinbar(){
+      els.skinbar.innerHTML = skins.map((s,i)=>`<div class="skin ${i===state.active?'active':''}" data-i="${i}"><div class="skinIcon">${s.icon()}</div><div class="skinName">${s.name}</div></div>`).join('');
+      els.skinbar.querySelectorAll('.skin').forEach(el=>el.onclick=()=>setSkin(Number(el.dataset.i)));
+    }
+    function update(flash=false){
+      const s=skins[state.active];
+      renderSkinbar();
+      els.title.textContent=s.name;
+      els.subtitle.textContent=s.sub;
+      els.counterLabel.textContent=s.unit;
+      els.counterHint.textContent=s.hint;
+      els.counterValue.textContent=state.counts[s.id];
+      els.topState.textContent=`${s.unit} ${state.counts[s.id]}`;
+      els.s1.textContent=state.counts[s.id];
+      els.s2.textContent=state.total;
+      els.s3.textContent=`${Math.round(state.progress/360*100)}%`;
+      els.centerText.innerHTML=`转一圈<br>${s.unit} +1`;
+      els.object.innerHTML=s.render(state.visual % 360);
+      if(flash){els.counterValue.classList.remove('bump');void els.counterValue.offsetWidth;els.counterValue.classList.add('bump')}
+    }
+    function spawnParticles(colors){for(let i=0;i<10;i++){const p=document.createElement('div');p.className='particle';p.style.background=colors[i%colors.length];p.style.setProperty('--dx',`${(Math.random()-.5)*120}px`);p.style.setProperty('--dy',`${(Math.random()-.5)*120}px`);els.showcase.appendChild(p);setTimeout(()=>p.remove(),720)}}
+    function completeTurn(){const s=skins[state.active];state.counts[s.id]+=1;state.total+=1;positiveFeedback();spawnParticles(s.particle);update(true)}
+
+    function wheelAngle(x,y){const r=els.wheel.getBoundingClientRect();const cx=r.left+r.width/2, cy=r.top+r.height/2;return Math.atan2(y-cy,x-cx)*180/Math.PI}
+    function norm(d){while(d>180)d-=360;while(d<-180)d+=360;return d}
+    function processMove(x,y){const a=wheelAngle(x,y);if(state.last===null){state.last=a;return} let delta=norm(a-state.last); if(Math.abs(delta)<.5)return; state.last=a; state.visual+=delta; state.progress+=Math.abs(delta); state.microAccumulator+=Math.abs(delta); if(state.microAccumulator>=10){state.microAccumulator=0;microFeedback()} while(state.progress>=360){state.progress-=360;completeTurn()} update(false)}
+
+    els.wheel.addEventListener('pointerdown', async e=>{if(audioCtx.state==='suspended') await audioCtx.resume(); state.dragging=true; state.last=wheelAngle(e.clientX,e.clientY); els.wheel.setPointerCapture(e.pointerId)});
+    els.wheel.addEventListener('pointermove', e=>{if(state.dragging) processMove(e.clientX,e.clientY)});
+    function end(){state.dragging=false;state.last=null;state.microAccumulator=0}
+    els.wheel.addEventListener('pointerup', end); els.wheel.addEventListener('pointercancel', end);
+
+    function bindLongPress(btn, dir){
+      let timer=null, interval=null;
+      const start = async ()=>{
+        if(audioCtx.state==='suspended') await audioCtx.resume();
+        btn.classList.add('pressing');
+        timer=setTimeout(()=>{
+          setSkin(state.active + dir);
+          microFeedback();
+          interval=setInterval(()=>{setSkin(state.active + dir); microFeedback();}, 220);
+        }, 320);
+      };
+      const stop = ()=>{
+        btn.classList.remove('pressing');
+        clearTimeout(timer); clearInterval(interval); timer=null; interval=null;
+      };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointercancel', stop);
+      btn.addEventListener('pointerleave', stop);
+    }
+    bindLongPress(els.leftBtn, -1);
+    bindLongPress(els.rightBtn, 1);
+
+    update();
+  </script>
+</body>
+</html>
